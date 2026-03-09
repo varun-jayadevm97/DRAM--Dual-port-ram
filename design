@@ -1,0 +1,62 @@
+module dual_port_ram(
+  						input logic [7:0] data_a,
+ input logic [7:0] data_b,
+  						input logic [5:0] addr_a,
+  						input logic [5:0] addr_b,
+                        input logic clk,
+                        input logic rst,
+                        input logic wr_a,
+  						input logic wr_b,
+                        input logic rd_a,
+ 						input logic rd_b,
+  						output logic[7:0] q_a,
+  						output logic[7:0] q_b
+					);
+
+
+logic [7:0] ram[63:0];
+
+logic invalid;
+
+
+    always_ff@(posedge clk)begin
+        if(rst)begin
+            invalid <= 0;
+            q_a <= 0;
+            q_b <= 0;
+            end
+        end
+
+    always_ff @(posedge clk)
+    begin    
+    if(rd_a && wr_a) begin 
+                    invalid <=1;
+                    end                        
+    else if(rd_a)
+        q_a<= ram[addr_a];
+    else if (wr_a)
+        ram[addr_a] <= data_a;
+    end
+
+    
+    always_ff @(posedge clk)
+    begin    
+    if(rd_b && wr_b) begin 
+                    invalid <=1;
+                    end                       
+    else if(rd_b)
+      q_b<= ram[addr_b];
+    else if (wr_b)
+      ram[addr_a] <= data_b;
+    end
+
+
+    always_ff @(posedge clk)begin
+
+            if(wr_a && wr_b)
+                if(addr_a == addr_b)begin
+                    invalid <=1;
+                end
+    end
+endmodule
+
