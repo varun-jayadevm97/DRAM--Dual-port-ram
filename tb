@@ -1,0 +1,123 @@
+module tb;
+
+logic [7:0] data_a,data_b;
+logic [5:0] addr_a,addr_b;
+logic clk;
+logic rst;
+logic wr_a, wr_b;
+logic rd_a,rd_b;
+logic [7:0] q_a,q_b;
+
+dual_port_ram dut (
+  .data_a(data_a),
+  .data_b(data_b),
+  .addr_a(addr_a),
+  .addr_b(addr_b),
+  .rst(rst),
+  .clk(clk),
+  .wr_a(wr_a),
+  .wr_b(wr_b),
+  .rd_a(rd_a),
+  .rd_b(rd_b),
+  .q_a(q_a),
+  .q_b(q_b)
+);
+
+assert property (@(posedge clk) (rd_a && wr_a))
+else $display("Port A cannot read and write at same time");
+
+assert property (@(posedge clk) (rd_b && wr_b))
+else $display("Port B cannot read and write at same time");
+
+
+assert property (@(posedge clk) (wr_a && wr_b && (addr_a == addr_b)))
+else $display("Both ports writing same address");
+
+assert property(@(posedge clk) wr_a |=> q_a == data_a)
+else $display("data are not matching")
+
+assert property(@(posedge clk) wr_b |=> q_b == data_b)
+else $display("data are not matching")
+
+
+initial clk = 0;
+always #5 clk = ~clk;
+
+initial begin
+  for(int i=0; i<64; i++)
+    dut.ram[i] = $urandom;
+end
+
+        rst=1;
+        data_a = 0;
+        data_b = 0;
+        addr_a = 0;
+        addr_b = 0;
+        wr_a = 0;
+        wr_b = 0;
+        rd_a = 0;
+        rd_b = 0;
+
+
+        #10 rst =0;
+      @(posedge clk);
+        addr_a = 10;
+        data_a = 8'hAA;
+        wr_a = 1;
+
+      @(posedge clk);
+        wr_a = 0;
+
+      @(posedge clk);
+        addr_a = 10;
+        rd_a = 1;
+
+      @(posedge clk);
+        rd_a = 0;
+
+      @(posedge clk);
+        addr_b = 20;
+        data_b = 8'h55;
+        wr_b = 1;
+
+      @(posedge clk);
+        wr_b = 0;
+
+      @(posedge clk);
+        addr_b = 20;
+        rd_b = 1;
+
+      @(posedge clk);
+        rd_b = 0;
+
+      @(posedge clk);
+        addr_a = 10;
+        addr_b = 10;
+        rd_a = 1;
+        rd_b = 1;
+
+      @(posedge clk);
+        rd_a = 0;
+        rd_b = 0;
+
+      @(posedge clk);
+        addr_a = 15;
+        data_a = 8'h33;
+        wr_a = 1;
+        addr_b = 20;
+        rd_b = 1;
+
+        @(posedge clk);
+        wr_a = 0;
+        rd_b = 0;
+
+
+
+         
+        #20;
+        $finish;
+
+    
+
+endmodule
+
